@@ -137,7 +137,7 @@
   };
 
   BlocksStage.prototype._drawBlock = function (ctx, block, cx, cy, minDim) {
-    var baseH = Math.max(40, Math.min(64, minDim * 0.24));
+    var baseH = Math.max(36, Math.min(58, minDim * 0.225));
     var baseW = baseH * 0.54;
 
     var px = cx + block.x * this.width;
@@ -299,7 +299,7 @@
     ctx.clearRect(0, 0, this.width, this.height);
 
     var cx = this.width / 2;
-    var cy = this.height * 0.46;
+    var cy = this.height * 0.50;
     var minDim = Math.min(this.width, this.height);
 
     this._drawFloorMotif(ctx, cx, cy, minDim);

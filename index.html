@@ -152,35 +152,22 @@
 
         <!-- Divination Stage -->
         <div class="divine-stage-wrap">
-          <!-- Triple Confirmation Progress Bar -->
-          <div id="triple-progress" class="triple-progress" hidden aria-live="polite">
-            <div class="triple-progress-head">
-              <span class="triple-progress-title">三連聖杯進度</span>
-              <span class="triple-progress-count" id="triple-progress-count">0 / 3</span>
-            </div>
-            <div class="triple-slots" role="list">
-              <div class="triple-slot" id="triple-slot-1" role="listitem">
-                <span class="slot-mark" aria-hidden="true">一</span>
-                <span class="slot-text">第一杯</span>
-              </div>
-              <div class="triple-slot" id="triple-slot-2" role="listitem">
-                <span class="slot-mark" aria-hidden="true">二</span>
-                <span class="slot-text">第二杯</span>
-              </div>
-              <div class="triple-slot" id="triple-slot-3" role="listitem">
-                <span class="slot-mark" aria-hidden="true">三</span>
-                <span class="slot-text">第三杯</span>
-              </div>
-            </div>
-            <p class="triple-rule-note">陰杯重置進度；笑杯不重置，可再擲一次。</p>
-          </div>
-
           <!-- Altar Tray Canvas -->
           <div class="altar-tray" id="altar-tray">
             <span class="corner corner-tl" aria-hidden="true"></span>
             <span class="corner corner-tr" aria-hidden="true"></span>
             <span class="corner corner-bl" aria-hidden="true"></span>
             <span class="corner corner-br" aria-hidden="true"></span>
+
+            <!-- Triple Confirmation Progress Pill -->
+            <div id="triple-progress" class="triple-progress" hidden aria-live="polite">
+              <span class="triple-pip" id="triple-slot-1" aria-label="第一杯">一</span>
+              <span class="triple-connector" aria-hidden="true"></span>
+              <span class="triple-pip" id="triple-slot-2" aria-label="第二杯">二</span>
+              <span class="triple-connector" aria-hidden="true"></span>
+              <span class="triple-pip" id="triple-slot-3" aria-label="第三杯">三</span>
+              <span class="triple-progress-count" id="triple-progress-count">0/3</span>
+            </div>
 
             <canvas id="blocks-canvas" class="blocks-canvas" aria-label="兩隻木杯擲杯動畫區域"></canvas>
 

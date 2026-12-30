@@ -47,6 +47,7 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+a,
 button,
 input,
 textarea,
@@ -73,6 +74,7 @@ button {
   padding: 0;
 }
 
+a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
@@ -447,85 +449,61 @@ select:focus-visible {
   min-height: 0;
 }
 
-/* Triple Progress Indicator */
+/* Triple Progress Floating Pill (inside altar tray) */
 .triple-progress {
-  background: var(--bg-card);
-  border: 1px solid var(--border-warm);
-  border-radius: 13px;
-  padding: 7px 10px 6px;
-  box-shadow: var(--shadow-card);
-  flex-shrink: 0;
-}
-
-.triple-progress-head {
-  display: flex;
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 5px;
-}
-
-.triple-progress-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: 0.04em;
-}
-
-.triple-progress-count {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent-cinnabar);
-  font-variant-numeric: tabular-nums;
-}
-
-.triple-slots {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-warm);
+  box-shadow: 0 2px 6px rgba(35, 31, 30, 0.05);
+  white-space: nowrap;
 }
 
-.triple-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 30px;
-  border-radius: 8px;
+.triple-pip {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
   border: 1px dashed var(--border-strong);
   background: #FAF8F4;
   color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 600;
-  transition: all 0.22s ease;
-}
-
-.slot-mark {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  background: #E8E1D4;
-  color: var(--ink-secondary);
   font-family: var(--font-serif);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.2s ease;
 }
 
-.triple-slot.is-filled {
+.triple-pip.is-filled {
   border-style: solid;
   border-color: var(--accent-cinnabar);
-  background: var(--accent-cinnabar-soft);
-  color: var(--accent-cinnabar);
-}
-
-.triple-slot.is-filled .slot-mark {
   background: var(--accent-cinnabar);
   color: #FFFFFF;
+  transform: scale(1.06);
 }
 
-.triple-slot.is-reset-flash {
+.triple-connector {
+  width: 12px;
+  height: 1.5px;
+  background: var(--border-strong);
+  border-radius: 2px;
+  transition: background-color 0.2s ease;
+}
+
+.triple-pip.is-filled + .triple-connector {
+  background: var(--accent-cinnabar);
+}
+
+.triple-pip.is-reset-flash {
   animation: slot-reset-shake 0.36s ease;
 }
 
@@ -535,11 +513,12 @@ select:focus-visible {
   75% { transform: translateX(4px); }
 }
 
-.triple-rule-note {
-  margin: 4px 0 0;
-  font-size: 11px;
-  color: var(--ink-muted);
-  text-align: center;
+.triple-progress-count {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-cinnabar);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Altar Tray Stage */
@@ -547,11 +526,11 @@ select:focus-visible {
   position: relative;
   width: 100%;
   flex: 1 1 0;
-  min-height: 170px;
-  max-height: 300px;
+  min-height: 205px;
+  max-height: 320px;
   border-radius: 20px;
   background:
-    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.92) 0%, rgba(246, 241, 232, 0.95) 68%, rgba(235, 226, 211, 0.95) 100%);
+    radial-gradient(ellipse at 50% 48%, rgba(255, 255, 255, 0.92) 0%, rgba(246, 241, 232, 0.95) 68%, rgba(235, 226, 211, 0.95) 100%);
   border: 1px solid var(--border-strong);
   box-shadow:
     inset 0 2px 12px rgba(127, 90, 31, 0.06),
@@ -1052,20 +1031,48 @@ select:focus-visible {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
   padding-top: 2px;
 }
 
 .card-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  flex-shrink: 0;
   border: 1px solid var(--border-strong);
   background: var(--bg-card);
   color: var(--ink-secondary);
   transition: background-color 0.12s ease, transform 0.1s ease;
+}
+
+.card-action-btn svg {
+  flex-shrink: 0;
+}
+
+.card-action-btn.is-lookup {
+  margin-right: auto;
+}
+
+.card-action-btn.is-official {
+  background: var(--accent-gold-soft);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold-ink);
+}
+
+.card-action-btn.is-search {
+  background: #FAF8F4;
+  border-color: var(--border-strong);
+  color: var(--ink);
 }
 
 .card-action-btn:active {
@@ -1411,7 +1418,7 @@ select:focus-visible {
     padding-bottom: 8px;
   }
   .altar-tray {
-    min-height: 170px;
+    min-height: 175px;
   }
   .btn-primary,
   .btn-secondary {

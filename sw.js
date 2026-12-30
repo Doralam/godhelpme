@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kau-cim-v2';
+const CACHE_NAME = 'kau-cim-v3';
 const ASSETS = [
   './',
   './index.html',

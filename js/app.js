@@ -50,13 +50,84 @@
       streak: nextStreak,
       confirmed: confirmed,
       wasReset: wasReset,
+      mustChangeStick: mode === 'triple' && outcome === 'yin',
       outcome: outcome
     };
   }
 
+  // Extract positive integer stick number from values like "第38籤", "38", or "05"
+  function extractStickNumber(raw) {
+    var match = String(raw == null ? '' : raw).match(/\d+/);
+    if (!match) return null;
+    var num = parseInt(match[0], 10);
+    return !isNaN(num) && num >= 1 ? num : null;
+  }
+
+  // Convert 1-99 integer to Chinese numerals (10-19 start with 十 rather than 一十)
+  function toChineseStickNumber(num) {
+    var n = parseInt(num, 10);
+    if (isNaN(n) || n < 1 || n > 99) return '';
+    var digits = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+    if (n < 10) return digits[n];
+    var tens = Math.floor(n / 10);
+    var ones = n % 10;
+    if (tens === 1) return '十' + digits[ones];
+    return digits[tens] + '十' + digits[ones];
+  }
+
+  // Determine external fortune-stick lookup button text & URL by temple name and stick number
+  function getFortuneLookupLink(record) {
+    var temple = String((record && record.temple) || '').trim();
+    var num = extractStickNumber(record && record.stickNumber);
+
+    if (temple === '黃大仙祠' || temple.indexOf('黃大仙') !== -1) {
+      return {
+        label: '查看官方籤文',
+        isOfficial: true,
+        url:
+          num !== null && num >= 1 && num <= 100
+            ? 'https://taonet.siksikyuen.org.hk/StickEnquiry/' + num + '/zh-TW'
+            : 'https://taonet.siksikyuen.org.hk/StickEnquiry'
+      };
+    }
+
+    if (temple === '車公廟' || temple.indexOf('車公廟') !== -1) {
+      var chineseNum = num !== null && num >= 1 && num <= 96 ? toChineseStickNumber(num) : '';
+      return {
+        label: '查看官方籤文',
+        isOfficial: true,
+        url: chineseNum
+          ? encodeURI('https://www.ctc.org.hk/chim/車公籤-第' + chineseNum + '籤/')
+          : 'https://www.ctc.org.hk/chim'
+      };
+    }
+
+    if (temple === '觀音廟' || temple.indexOf('觀音廟') !== -1) {
+      return {
+        label: '查看官方籤文',
+        isOfficial: true,
+        url: 'https://www.ctc.org.hk/chim'
+      };
+    }
+
+    if (num !== null) {
+      var query = (temple ? temple + ' ' : '') + '第' + num + '籤 解籤';
+      return {
+        label: '網上搜尋此籤',
+        isOfficial: false,
+        url: 'https://www.google.com/search?q=' + encodeURIComponent(query)
+      };
+    }
+
+    return null;
+  }
+
   var Logic = {
     rollMoonBlocks: rollMoonBlocks,
-    evaluateThrow: evaluateThrow
+    evaluateThrow: evaluateThrow,
+    extractStickNumber: extractStickNumber,
+    toChineseStickNumber: toChineseStickNumber,
+    getFortuneLookupLink: getFortuneLookupLink
   };
 
   root.KauCim = root.KauCim || {};
@@ -84,6 +155,7 @@
     phase: 'idle', // 'idle' | 'throwing' | 'sheng_progress' | 'confirmed' | 'xiao' | 'yin' | 'saved'
     lastFaces: null,
     lastWasReset: false,
+    failedStickNumber: '',
     lastSavedSummary: '',
     filterTemple: '',
     filterCategory: '',
@@ -251,12 +323,14 @@
     el.tripleProgress.hidden = !isTriple;
     if (!isTriple) return;
 
+    var defaultMarks = ['一', '二', '三'];
     var shownCount = Math.min(3, appState.streak);
-    el.tripleProgressCount.textContent = shownCount + ' / 3';
+    el.tripleProgressCount.textContent = shownCount + '/3';
     for (var i = 0; i < 3; i += 1) {
       var slot = el.tripleSlots[i];
       var filled = i < shownCount;
       slot.classList.toggle('is-filled', filled);
+      slot.textContent = filled ? '聖' : defaultMarks[i];
       if (flashReset) {
         slot.classList.remove('is-reset-flash');
         // Force reflow to replay subtle reset animation
@@ -337,10 +411,15 @@
         el.resultBanner.classList.add('state-yin');
         el.resultSeal.textContent = '陰';
         el.resultTitle.textContent = '陰杯（兩凸）';
-        el.resultDesc.textContent =
-          settings.confirmMode === 'triple' && appState.lastWasReset
-            ? '神明示意非此籤，請放回重搖（三連進度已重置）。'
-            : '神明示意非此籤，請放回重搖。';
+        if (settings.confirmMode === 'triple') {
+          el.yinRethrowBtn.hidden = true;
+          el.resultDesc.textContent = appState.lastWasReset
+            ? '神明示意非此籤，三連進度已重置，請放回重搖並換過支籤號。'
+            : '神明示意非此籤，請放回重搖並換過支籤號。';
+        } else {
+          el.yinRethrowBtn.hidden = false;
+          el.resultDesc.textContent = '神明示意非此籤，請放回重搖。';
+        }
         el.actionsYin.hidden = false;
         break;
 
@@ -372,6 +451,7 @@
     appState.phase = 'idle';
     appState.lastFaces = null;
     appState.lastWasReset = false;
+    appState.failedStickNumber = '';
     if (stage) stage.setIdlePose();
     updateDivineStatusUI(false);
   }
@@ -379,6 +459,7 @@
   function performThrow() {
     if (appState.throwing || appState.activeTab !== 'divine') return;
     if (appState.phase === 'confirmed') return;
+    if (settings.confirmMode === 'triple' && appState.phase === 'yin') return;
 
     AudioFX.unlock();
     AudioFX.hapticThrow();
@@ -416,6 +497,7 @@
 
     appState.streak = next.streak;
     appState.lastWasReset = next.wasReset;
+    appState.failedStickNumber = next.mustChangeStick ? el.stickNumberInput.value.trim() : '';
 
     if (next.confirmed) {
       appState.phase = 'confirmed';
@@ -481,6 +563,7 @@
     el.clearStickBtn.hidden = true;
     resetCurrentThrow();
     el.stickNumberInput.focus();
+    showToast('已清空籤號，請放回重搖再問新籤');
   }
 
   function switchTab(tab) {
@@ -593,6 +676,7 @@
       if (!settings.shakeEnabled) return;
       if (appState.activeTab !== 'divine') return;
       if (appState.throwing || appState.phase === 'confirmed') return;
+      if (settings.confirmMode === 'triple' && appState.phase === 'yin') return;
       if (!el.templeSheet.hidden || !el.confirmDeleteModal.hidden) return;
 
       var acc = event.accelerationIncludingGravity || event.acceleration;
@@ -891,6 +975,45 @@
     var actions = document.createElement('div');
     actions.className = 'record-card-actions';
 
+    var lookup = getFortuneLookupLink(record);
+    if (lookup) {
+      var lookupLink = document.createElement('a');
+      lookupLink.className = 'card-action-btn is-lookup' + (lookup.isOfficial ? ' is-official' : ' is-search');
+      lookupLink.href = lookup.url;
+      lookupLink.target = '_blank';
+      lookupLink.rel = 'noopener noreferrer';
+
+      var lookupLabel = document.createElement('span');
+      lookupLabel.textContent = lookup.label;
+      lookupLink.appendChild(lookupLabel);
+
+      var svgNS = 'http://www.w3.org/2000/svg';
+      var icon = document.createElementNS(svgNS, 'svg');
+      icon.setAttribute('viewBox', '0 0 16 16');
+      icon.setAttribute('width', '13');
+      icon.setAttribute('height', '13');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'currentColor');
+      icon.setAttribute('stroke-width', '1.6');
+      icon.setAttribute('stroke-linecap', 'round');
+      icon.setAttribute('stroke-linejoin', 'round');
+      icon.setAttribute('aria-hidden', 'true');
+
+      var p1 = document.createElementNS(svgNS, 'path');
+      p1.setAttribute('d', 'M9.5 2.5h4v4');
+      var p2 = document.createElementNS(svgNS, 'path');
+      p2.setAttribute('d', 'M13.5 2.5L7 9');
+      var p3 = document.createElementNS(svgNS, 'path');
+      p3.setAttribute('d', 'M12 8.5v4a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4');
+
+      icon.appendChild(p1);
+      icon.appendChild(p2);
+      icon.appendChild(p3);
+      lookupLink.appendChild(icon);
+
+      actions.appendChild(lookupLink);
+    }
+
     var copyBtn = document.createElement('button');
     copyBtn.type = 'button';
     copyBtn.className = 'card-action-btn';
@@ -968,6 +1091,16 @@
         el.stickNumberInput.value = digits;
       }
       el.clearStickBtn.hidden = !digits;
+      if (
+        settings.confirmMode === 'triple' &&
+        appState.phase === 'yin' &&
+        digits !== '' &&
+        digits !== appState.failedStickNumber
+      ) {
+        resetCurrentThrow();
+        showToast('已換新籤號，可以重新擲杯');
+        return;
+      }
       if (appState.phase === 'confirmed') {
         updateConfirmButtonLabel();
       }
