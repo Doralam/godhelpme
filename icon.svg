@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="問杯籤簿">
+  <rect width="192" height="192" rx="40" fill="#F7F4EE"/>
+  <rect x="14" y="14" width="164" height="164" rx="30" fill="none" stroke="#C59B5F" stroke-width="2.5" stroke-opacity="0.7"/>
+  <!-- Left moon block (convex red) -->
+  <g transform="translate(69 98) rotate(-20)">
+    <path d="M -22 -42 C 12 -46, 30 -20, 30 0 C 30 20, 12 46, -22 42 C -12 24, -10 10, -10 0 C -10 -10, -12 -24, -22 -42 Z"
+          fill="#B83B2A" stroke="#7A1F14" stroke-width="3"/>
+    <path d="M -8 -28 C 10 -26, 18 -12, 18 0 C 18 12, 10 26, -8 28"
+          fill="none" stroke="#E06D58" stroke-width="3" stroke-linecap="round" stroke-opacity="0.55"/>
+  </g>
+  <!-- Right moon block (flat warm cream with red rim) -->
+  <g transform="translate(123 94) rotate(18) scale(-1 1)">
+    <path d="M -22 -42 C 12 -46, 30 -20, 30 0 C 30 20, 12 46, -22 42 C -12 24, -10 10, -10 0 C -10 -10, -12 -24, -22 -42 Z"
+          fill="#F0D9B5" stroke="#B83B2A" stroke-width="4"/>
+    <path d="M -4 -30 C 10 -26, 16 -12, 16 0 C 16 12, 10 26, -4 30"
+          fill="none" stroke="#C59B5F" stroke-width="1.8" stroke-opacity="0.65"/>
+  </g>
+  <!-- Small vermilion chop seal -->
+  <rect x="78" y="138" width="36" height="22" rx="4" fill="#B83B2A"/>
+  <text x="96" y="154" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" font-family="Songti TC, Noto Serif TC, serif">聖杯</text>
+</svg>

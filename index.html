@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="專為真實去廟宇求籤而設的手機優先問杯確認與個人籤簿工具，支援一聖杯及三連聖杯模式、農曆日期自動計算、離線儲存與解籤筆記複製。">
+  <meta name="theme-color" content="#F7F4EE">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="問杯籤簿">
+  <title>問杯籤簿｜廟宇求籤問杯助手</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./js/lunar.js" defer></script>
+  <script src="./js/audio.js" defer></script>
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/blocks.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-row">
+        <div class="brand-area">
+          <h1 class="app-title">問杯籤簿</h1>
+          <span class="app-subtitle" id="header-lunar-today" aria-live="polite"></span>
+        </div>
+        <div class="header-actions">
+          <button
+            type="button"
+            id="shake-toggle-btn"
+            class="icon-btn"
+            aria-label="搖晃手機擲杯"
+            aria-pressed="false"
+            title="搖晃手機擲杯"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="7" y="3" width="10" height="18" rx="2"/>
+              <line x1="11" y1="17" x2="13" y2="17"/>
+              <path d="M4 8.5c-1 2-1 5 0 7"/>
+              <path d="M20 8.5c1 2 1 5 0 7"/>
+            </svg>
+            <span class="icon-btn-label">搖動</span>
+          </button>
+          <button
+            type="button"
+            id="mute-toggle-btn"
+            class="icon-btn"
+            aria-label="靜音狀態，點擊開啟聲音"
+            aria-pressed="true"
+            title="聲音開關"
+          >
+            <svg class="icon-muted" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="22" y1="9" x2="16" y2="15"/>
+              <line x1="16" y1="9" x2="22" y2="15"/>
+            </svg>
+            <svg class="icon-sound" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/>
+            </svg>
+            <span class="icon-btn-label" id="mute-toggle-label">靜音</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Settings Bar (visible primarily on 問杯確認) -->
+      <div class="quick-settings" id="divine-quick-settings">
+        <button
+          type="button"
+          id="temple-selector-btn"
+          class="temple-pill"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="temple-sheet"
+        >
+          <span class="temple-pill-prefix" aria-hidden="true">廟</span>
+          <span class="temple-pill-name" id="current-temple-name">黃大仙祠</span>
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="5 8 10 13 15 8"/>
+          </svg>
+        </button>
+
+        <div class="mode-switch" role="group" aria-label="確認規則">
+          <button
+            type="button"
+            id="mode-single-btn"
+            class="mode-btn is-active"
+            aria-pressed="true"
+            data-mode="single"
+          >一聖杯</button>
+          <button
+            type="button"
+            id="mode-triple-btn"
+            class="mode-btn"
+            aria-pressed="false"
+            data-mode="triple"
+          >三連聖杯</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="app-main">
+      <!-- View 1: 問杯確認 -->
+      <section id="view-divine" class="tab-view is-active" aria-labelledby="tab-divine">
+        <!-- Stick Info Card -->
+        <div class="info-card" aria-label="問籤資料">
+          <div class="stick-input-row">
+            <label for="stick-number-input" class="stick-label">第</label>
+            <div class="stick-number-wrap">
+              <input
+                type="text"
+                id="stick-number-input"
+                class="stick-number-input"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="4"
+                placeholder="籤號"
+                autocomplete="off"
+                aria-label="籤號（可留空）"
+              >
+              <button
+                type="button"
+                id="clear-stick-btn"
+                class="input-clear-btn"
+                aria-label="清除籤號"
+                hidden
+              >×</button>
+            </div>
+            <span class="stick-label">籤</span>
+
+            <input
+              type="text"
+              id="question-input"
+              class="question-input"
+              maxlength="120"
+              placeholder="簡短問題，例如：今年轉工好唔好"
+              autocomplete="off"
+              aria-label="所問問題備註"
+            >
+          </div>
+
+          <div class="category-scroll" role="group" aria-label="所問事項" id="category-chips">
+            <!-- Rendered by app.js -->
+          </div>
+        </div>
+
+        <!-- Divination Stage -->
+        <div class="divine-stage-wrap">
+          <!-- Triple Confirmation Progress Bar -->
+          <div id="triple-progress" class="triple-progress" hidden aria-live="polite">
+            <div class="triple-progress-head">
+              <span class="triple-progress-title">三連聖杯進度</span>
+              <span class="triple-progress-count" id="triple-progress-count">0 / 3</span>
+            </div>
+            <div class="triple-slots" role="list">
+              <div class="triple-slot" id="triple-slot-1" role="listitem">
+                <span class="slot-mark" aria-hidden="true">一</span>
+                <span class="slot-text">第一杯</span>
+              </div>
+              <div class="triple-slot" id="triple-slot-2" role="listitem">
+                <span class="slot-mark" aria-hidden="true">二</span>
+                <span class="slot-text">第二杯</span>
+              </div>
+              <div class="triple-slot" id="triple-slot-3" role="listitem">
+                <span class="slot-mark" aria-hidden="true">三</span>
+                <span class="slot-text">第三杯</span>
+              </div>
+            </div>
+            <p class="triple-rule-note">陰杯重置進度；笑杯不重置，可再擲一次。</p>
+          </div>
+
+          <!-- Altar Tray Canvas -->
+          <div class="altar-tray" id="altar-tray">
+            <span class="corner corner-tl" aria-hidden="true"></span>
+            <span class="corner corner-tr" aria-hidden="true"></span>
+            <span class="corner corner-bl" aria-hidden="true"></span>
+            <span class="corner corner-br" aria-hidden="true"></span>
+
+            <canvas id="blocks-canvas" class="blocks-canvas" aria-label="兩隻木杯擲杯動畫區域"></canvas>
+
+            <div id="faces-caption" class="faces-caption" aria-live="polite" hidden>
+              <span id="face-left-text">左杯：平面</span>
+              <span class="faces-dot" aria-hidden="true">・</span>
+              <span id="face-right-text">右杯：凸面</span>
+            </div>
+          </div>
+
+          <!-- Outcome Status Banner -->
+          <div id="result-banner" class="result-banner state-idle" role="status" aria-live="polite">
+            <div class="result-seal" id="result-seal" aria-hidden="true">杯</div>
+            <div class="result-copy">
+              <p class="result-title" id="result-title">心中默念所求之事及籤號</p>
+              <p class="result-desc" id="result-desc">準備好就按下方「擲杯」，亦可開啟右上角搖動手機。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lower Thumb-Zone Action Controls -->
+        <div class="action-zone" id="action-zone">
+          <!-- Default / Retry / Triple In-Progress -->
+          <div id="actions-default" class="action-group">
+            <button type="button" id="throw-btn" class="btn-primary btn-throw">
+              <span id="throw-btn-text">擲杯</span>
+            </button>
+          </div>
+
+          <!-- Yin Cup -->
+          <div id="actions-yin" class="action-group action-row" hidden>
+            <button type="button" id="change-stick-btn" class="btn-primary btn-flex-main">
+              換過支籤號
+            </button>
+            <button type="button" id="yin-rethrow-btn" class="btn-secondary btn-flex-side">
+              再擲一次
+            </button>
+          </div>
+
+          <!-- Confirmed Sheng Cup -->
+          <div id="actions-confirmed" class="action-group" hidden>
+            <button type="button" id="save-record-btn" class="btn-primary btn-confirm-save">
+              <span id="save-record-btn-text">確認並存入籤簿</span>
+            </button>
+            <button type="button" id="discard-throw-btn" class="btn-ghost btn-sub-action">
+              放棄今次結果，重新再問
+            </button>
+          </div>
+
+          <!-- Saved Confirmation -->
+          <div id="actions-saved" class="action-group action-row" hidden>
+            <button type="button" id="next-stick-btn" class="btn-primary btn-flex-main">
+              清空籤號，問下一支
+            </button>
+            <button type="button" id="goto-records-btn" class="btn-secondary btn-flex-side">
+              睇籤簿
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: 我的籤簿 -->
+      <section id="view-records" class="tab-view" aria-labelledby="tab-records" hidden>
+        <div class="records-toolbar">
+          <div class="filter-top-row">
+            <label for="filter-temple" class="sr-only">按廟宇篩選</label>
+            <select id="filter-temple" class="filter-select" aria-label="按廟宇篩選">
+              <option value="">全部廟宇</option>
+            </select>
+            <span id="records-summary" class="records-summary">共 0 筆</span>
+          </div>
+          <div class="category-scroll" id="filter-categories" role="group" aria-label="按類別篩選">
+            <!-- Rendered by app.js -->
+          </div>
+        </div>
+
+        <div id="records-list" class="records-list" aria-live="polite">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <div id="records-empty" class="records-empty" hidden>
+          <div class="empty-seal" aria-hidden="true">籤</div>
+          <p class="empty-title" id="records-empty-title">暫時未有求籤紀錄</p>
+          <p class="empty-desc" id="records-empty-desc">每次問杯確認聖杯後，紀錄會自動儲存在呢部手機，無需上網亦可查閱。</p>
+          <button type="button" id="empty-goto-divine-btn" class="btn-primary btn-compact">
+            返去問杯求籤
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="主要頁面導航">
+      <button
+        type="button"
+        id="tab-divine"
+        class="nav-tab is-active"
+        aria-current="page"
+        aria-controls="view-divine"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 7c3.2-1.2 6.5 1.2 6.5 5s-3.3 6.2-6.5 5c1.6-2 2-3.6 2-5s-.4-3-2-5z"/>
+          <path d="M19 7c-3.2-1.2-6.5 1.2-6.5 5s3.3 6.2 6.5 5c-1.6-2-2-3.6-2-5s.4-3 2-5z"/>
+        </svg>
+        <span>問杯確認</span>
+      </button>
+
+      <button
+        type="button"
+        id="tab-records"
+        class="nav-tab"
+        aria-controls="view-records"
+      >
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4z"/>
+            <path d="M5 20a3 3 0 0 1 3-3h11"/>
+            <line x1="9" y1="9" x2="15" y2="9"/>
+            <line x1="9" y1="13" x2="13" y2="13"/>
+          </svg>
+          <span id="records-badge" class="nav-badge" hidden>0</span>
+        </span>
+        <span>我的籤簿</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Temple Selector Bottom Sheet -->
+  <div id="temple-sheet" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="temple-sheet-title" hidden>
+    <div class="sheet-backdrop" data-close-modal="temple-sheet"></div>
+    <div class="sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="temple-sheet-title" class="sheet-title">選擇廟宇</h2>
+        <button type="button" class="sheet-close-btn" id="temple-sheet-close" aria-label="關閉視窗">關閉</button>
+      </div>
+
+      <div id="temple-preset-list" class="temple-grid" role="listbox" aria-label="常用廟宇">
+        <!-- Rendered by app.js -->
+      </div>
+
+      <div id="temple-custom-section" class="custom-temple-section" hidden>
+        <p class="sheet-section-label">自訂廟宇</p>
+        <div id="temple-custom-list" class="temple-custom-list">
+          <!-- Rendered by app.js -->
+        </div>
+      </div>
+
+      <form id="custom-temple-form" class="custom-temple-form" novalidate>
+        <label for="custom-temple-input" class="sheet-section-label">新增自訂廟名</label>
+        <div class="custom-temple-row">
+          <input
+            type="text"
+            id="custom-temple-input"
+            class="custom-temple-input"
+            maxlength="30"
+            placeholder="例如：沙田車公廟、慈山寺"
+            autocomplete="off"
+          >
+          <button type="submit" id="add-custom-temple-btn" class="btn-primary btn-add-temple">加入並選用</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirm-delete-modal" class="modal-overlay modal-center" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" hidden>
+    <div class="sheet-backdrop" data-close-modal="confirm-delete-modal"></div>
+    <div class="dialog-panel">
+      <h2 id="delete-modal-title" class="dialog-title">確定刪除這筆紀錄？</h2>
+      <p id="delete-modal-desc" class="dialog-desc">刪除後無法還原，建議先複製文字備份。</p>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-delete-btn" class="btn-secondary">取消</button>
+        <button type="button" id="confirm-delete-btn" class="btn-danger">確認刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accessible Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
