@@ -1,9 +1,13 @@
-const CACHE_NAME = 'kau-cim-v3';
+const CACHE_NAME = 'kau-cim-v4';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './icon.svg',
+  './favicon-32.png',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
   './manifest.webmanifest',
   './js/lunar.js',
   './js/audio.js',
